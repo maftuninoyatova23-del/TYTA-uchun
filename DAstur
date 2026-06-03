@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Smart Tok Relesi</title>
+  <style>
+    :root,[data-theme="dark"]{
+      --bg:#0f1419;--card:#1a2332;--accent:#3b82f6;--text:#e2e8f0;--muted:#94a3b8;
+      --danger:#ef4444;--border:#334155;--overlay-bg:rgba(0,0,0,.65);
+      --preview-bg:#422006;--preview-fg:#fcd34d;
+      --status-on-bg:#14532d;--status-on-fg:#86efac;
+      --status-off-bg:#1e3a5f;--status-off-fg:#93c5fd;
+      --status-trip-bg:#450a0a;--status-trip-fg:#fca5a5;
+      --ico-export:#1e3a5f;--ico-graph:#14532d;
+      --graph-bg:#1a2332;--graph-grid:#334155;--graph-line:#3b82f6;--graph-text:#94a3b8;
+      --btn-active:#243044;
+    }
+    [data-theme="light"]{
+      --bg:#f1f5f9;--card:#ffffff;--accent:#2563eb;--text:#0f172a;--muted:#64748b;
+      --danger:#dc2626;--border:#cbd5e1;--overlay-bg:rgba(15,23,42,.45);
+      --preview-bg:#fef3c7;--preview-fg:#92400e;
+      --status-on-bg:#dcfce7;--status-on-fg:#166534;
+      --status-off-bg:#dbeafe;--status-off-fg:#1e40af;
+      --status-trip-bg:#fee2e2;--status-trip-fg:#991b1b;
+      --ico-export:#dbeafe;--ico-graph:#dcfce7;
+      --graph-bg:#ffffff;--graph-grid:#e2e8f0;--graph-line:#2563eb;--graph-text:#64748b;
+      --btn-active:#e2e8f0;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .2s,color .2s;}
+    .preview-banner{background:var(--preview-bg);color:var(--preview-fg);text-align:center;padding:8px;font-size:.8rem;}
+    .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px;padding-bottom:72px;}
+    .header{display:flex;align-items:center;gap:8px;margin-bottom:20px;}
+    .device-name{font-size:1.15rem;font-weight:700;flex:1;min-width:0;}
+    .toolbar{display:flex;gap:6px;flex-shrink:0;}
+    .icon-btn{width:40px;height:40px;border:none;border-radius:10px;background:var(--card);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);font-size:.72rem;font-weight:700;}
+    .icon-btn svg{width:20px;height:20px;}
+    .icon-btn.lang{min-width:40px;}
+    .live-card{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--border);margin-bottom:16px;text-align:center;}
+    .live-label{font-size:.85rem;color:var(--muted);margin-bottom:8px;}
+    .live-amps{font-size:3rem;font-weight:800;line-height:1;}
+    .live-amps span{font-size:1.2rem;color:var(--muted);font-weight:500;}
+    .status-pill{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:600;}
+    .status-on{background:var(--status-on-bg);color:var(--status-on-fg);}
+    .status-off{background:var(--status-off-bg);color:var(--status-off-fg);}
+    .status-trip{background:var(--status-trip-bg);color:var(--status-trip-fg);}
+    .action-stack{display:flex;flex-direction:column;gap:12px;flex:1;}
+    .action-btn{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;border:none;border-radius:14px;background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;text-align:left;transition:.2s;}
+    .action-btn:active{transform:scale(.98);background:var(--btn-active);}
+    .action-btn .ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;}
+    .action-btn.export .ico{background:var(--ico-export);}
+    .action-btn.graph .ico{background:var(--ico-graph);}
+    .action-btn h3{font-size:1rem;margin-bottom:2px;}
+    .action-btn p{font-size:.78rem;color:var(--muted);}
+    .footer-about{position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:var(--bg);border-top:1px solid var(--border);display:flex;justify-content:center;}
+    .about-link{background:none;border:none;color:var(--muted);font-size:.8rem;cursor:pointer;text-decoration:underline;}
+    .screen{display:none;position:fixed;inset:0;background:var(--bg);z-index:100;flex-direction:column;}
+    .screen.active{display:flex;}
+    .screen-head{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);gap:12px;}
+    .screen-head h2{flex:1;font-size:1.1rem;}
+    .graph-wrap{flex:1;overflow:auto;padding:8px;touch-action:none;}
+    #graphCanvas{width:100%;min-height:280px;background:var(--graph-bg);border-radius:12px;border:1px solid var(--border);}
+    .overlay{display:none;position:fixed;inset:0;background:var(--overlay-bg);z-index:200;align-items:center;justify-content:center;padding:16px;}
+    .overlay.open{display:flex;}
+    .modal{background:var(--card);border-radius:16px;padding:24px;width:100%;max-width:400px;border:1px solid var(--border);max-height:90vh;overflow-y:auto;}
+    .modal h2,.modal h3{color:var(--text);}
+    .modal h2{font-size:1.15rem;margin-bottom:16px;}
+    .modal label{display:block;font-size:.8rem;color:var(--muted);margin:12px 0 4px;}
+    .modal input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;}
+    .modal-btns{display:flex;gap:10px;margin-top:20px;}
+    .btn{flex:1;padding:12px;border:none;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-secondary{background:var(--border);color:var(--text);}
+    .err{color:var(--danger);font-size:.8rem;margin-top:8px;display:none;}
+    .about-text{font-size:.9rem;line-height:1.6;color:var(--muted);}
+    .about-text strong{color:var(--text);display:block;margin-top:10px;}
+    .overlay.sub{z-index:210;}
+    .cred-menu-btns{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .cred-menu-btns .btn{width:100%;flex:none;}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);width:100%;margin-top:12px;}
+    .section-note{font-size:.75rem;color:var(--muted);}
+    .check-row{display:flex;align-items:center;gap:10px;margin:12px 0 4px;}
+    .check-row input{width:auto;transform:scale(1.2);}
+    .admin-section{margin:12px 0 4px;font-size:.95rem;font-weight:600;color:var(--text);}
+    .ema-model{font-size:.72rem;color:var(--muted);line-height:1.55;margin:8px 0 12px;padding:10px;background:var(--bg);border-radius:8px;border:1px solid var(--border);font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;}
+    .ema-model div{margin:2px 0;}
+    .preset-btns{display:flex;flex-direction:column;gap:8px;margin:10px 0;}
+    .preset-btns .btn{width:100%;flex:none;}
+    .preset-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+    .preset-item{text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;color:var(--text);}
+    .preset-item:active{background:var(--btn-active);}
+    .preset-item strong{display:block;font-size:.9rem;margin-bottom:4px;}
+    .preset-item span{font-size:.75rem;color:var(--muted);}
+    .avm-mode-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px;}
+    .avm-mode-btns .btn{flex:none;font-size:.82rem;padding:10px 8px;}
+    #btnTheme .icon-sun{display:none;}
+    [data-theme="light"] #btnTheme .icon-moon{display:none;}
+    [data-theme="light"] #btnTheme .icon-sun{display:block;}
+  </style>
+</head>
+<body>
+  <div class="preview-banner" data-i18n="previewBanner">Ko'rib chiqish rejimi — faqat dizayn. Qurilmaga ulanganda: http://192.168.4.1</div>
+
+  <div class="app" id="mainView">
+    <header class="header">
+      <div class="device-name" id="deviceName">Smart Tok Relesi</div>
+      <div class="toolbar">
+        <button type="button" class="icon-btn lang" id="btnLang" title="Til">UZ</button>
+        <button type="button" class="icon-btn" id="btnTheme" title="Mavzu">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnSettings" data-i18n-title="settingsTitle" title="Sozlamalar" aria-label="Sozlamalar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="live-card">
+      <div class="live-label" id="ampsLabel" data-i18n="currentAmps">Hozirgi tok</div>
+      <div class="live-amps"><span id="ampsVal">0.00</span> <span>A</span></div>
+      <div class="status-pill status-on" id="statusPill">ULANGAN</div>
+    </div>
+    <div class="action-stack">
+      <button class="action-btn export" id="btnExport">
+        <div class="ico">📥</div>
+        <div><h3 data-i18n="exportTitle">CSV eksport</h3><p data-i18n="exportDesc">1 oylik tarix (har 1 daqiqa)</p></div>
+      </button>
+      <button class="action-btn graph" id="btnGraph">
+        <div class="ico">📈</div>
+        <div><h3 data-i18n="graphTitle">Tok grafigi</h3><p data-i18n="graphDesc">Zoom: barmoq / scroll</p></div>
+      </button>
+    </div>
+  </div>
+
+  <footer class="footer-about"><button class="about-link" id="btnAbout" data-i18n="about">About</button></footer>
+
+  <div class="screen" id="graphScreen">
+    <div class="screen-head">
+      <button class="icon-btn" id="btnGraphBack">←</button>
+      <h2 data-i18n="graphScreenTitle">Tok grafigi</h2>
+    </div>
+    <div class="graph-wrap" id="graphWrap"><canvas id="graphCanvas"></canvas></div>
+  </div>
+
+  <div class="overlay" id="aboutOverlay">
+    <div class="modal">
+      <h2 data-i18n="aboutManufacturer">Ishlab chiqaruvchi</h2>
+      <div class="about-text" id="aboutContent"></div>
+      <div class="modal-btns"><button class="btn btn-secondary" id="aboutClose" data-i18n="close">Yopish</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="loginOverlay">
+    <div class="modal">
+      <h2 data-i18n="adminLogin">Admin kirish</h2>
+      <label data-i18n="login">Login</label><input type="text" id="loginUser" autocomplete="username" value="Admin123!">
+      <label data-i18n="password">Parol</label><input type="password" id="loginPass" autocomplete="current-password" value="Admin123!">
+      <div class="err" id="loginErr" data-i18n="loginErr">Login yoki parol noto'g'ri</div>
+      <div class="modal-btns">
+        <button class="btn btn-secondary" id="loginCancel" data-i18n="cancel">Bekor</button>
+        <button class="btn btn-primary" id="loginSubmit" data-i18n="enter">Kirish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="adminOverlay">
+    <div class="modal">
+      <h2 data-i18n="adminSettings">Admin sozlamalari</h2>
+      <label data-i18n="deviceName">Qurilma nomi</label><input type="text" id="cfgDevName">
+      <button type="button" class="btn btn-outline" id="btnEditCreds" data-i18n="editCreds">Edit Login / Parol</button>
+      <hr style="border-color:var(--border);margin:16px 0;">
+      <p class="admin-section" data-i18n="filterSection">EMA filtr va o'lchov</p>
+      <div class="check-row">
+        <input type="checkbox" id="cfgEmaEnabled" checked>
+        <label for="cfgEmaEnabled" data-i18n="emaEnabled">EMA filtr yoqilgan</label>
+      </div>
+      <label data-i18n="emaSteps">EMA qadamlar soni N (1–50)</label>
+      <input type="number" id="cfgEmaSteps" min="1" max="50" step="1" value="9">
+      <label data-i18n="rmsWindow">RMS oyna (ms, 10–200)</label>
+      <input type="number" id="cfgRmsWindow" min="10" max="200" step="5" value="40">
+      <div class="ema-model" id="emaModelBox" aria-live="polite"></div>
+      <p class="section-note" data-i18n="emaHint">N katta = silliqroq (α kichik). Tok doc 8.2: tezkor N≈6, aniq N≈19, kompromis N=9.</p>
+      <hr style="border-color:var(--border);margin:16px 0;">
+      <p class="admin-section" data-i18n="protectSection">Tok himoyasi</p>
+      <p class="admin-section" data-i18n="avmPresetSection">AVM-2 standart profillar (2.1-jadval)</p>
+      <div class="avm-mode-btns">
+        <button type="button" class="btn btn-primary" id="btnAvmPresets" data-i18n="btnAvmPresets">Standart variantlar</button>
+        <button type="button" class="btn btn-secondary" id="btnManualSave" data-i18n="btnManualSave">Qo'lda sozlash</button>
+      </div>
+      <p class="section-note" id="avmModeHint" data-i18n="avmModeHint">Standart — jadvaldan tanlang. Boshqa parametrlar — «Qo'lda sozlash» oynasida.</p>
+      <label data-i18n="criticalDidt">Kritik di/dt (A/s)</label>
+      <input type="number" id="cfgCriticalDidt" min="0" max="500000" step="100" value="0">
+      <p class="section-note" data-i18n="criticalDidtHint">0 = o'chiq. di/dt oshsa rele darhol uziladi (kechikishsiz).</p>
+      <hr style="border-color:var(--border);margin:16px 0;">
+      <h3 style="font-size:1rem;margin-bottom:12px;" data-i18n="calTitle">Tok sensor kalibratsiyasi</h3>
+      <button type="button" class="btn btn-secondary" id="adminCalibrate" style="width:100%;" data-i18n="calibrate">Kalibratsiya qilish</button>
+      <div class="err" id="adminErr"></div>
+      <div class="modal-btns">
+        <button class="btn btn-secondary" id="adminCancel" data-i18n="cancel">Bekor</button>
+        <button class="btn btn-primary" id="adminSave" data-i18n="save">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay sub" id="avmPresetOverlay">
+    <div class="modal">
+      <h2 data-i18n="avmPresetTitle">AVM-2 standart variantlari</h2>
+      <p class="section-note" data-i18n="avmPresetDesc">ТНК-ЦШ 0281-2015, 2.1-jadval. Tanlangan profil saqlanadi.</p>
+      <div class="preset-list" id="avmPresetList"></div>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-secondary" id="avmPresetClose" data-i18n="cancel">Bekor</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay sub" id="manualProtectOverlay">
+    <div class="modal">
+      <h2 data-i18n="manualProtectTitle">Qo'lda sozlash</h2>
+      <p class="section-note" data-i18n="manualProtectDesc">Kritik tok, maksimal tok va kechikishlar. di/dt asosiy oynada.</p>
+      <p class="admin-section" data-i18n="instantProtectSection">Tezkor himoya (kutishsiz)</p>
+      <label data-i18n="criticalAmps">Kritik tok Iкр (A)</label>
+      <input type="number" id="cfgCriticalAmps" min="0" max="50" step="0.1" value="0">
+      <p class="section-note" data-i18n="instantProtectHint">0 = o'chiq. Kritik tok oshsa rele darhol uziladi (kechikishsiz).</p>
+      <p class="admin-section" data-i18n="delayedProtectSection">Kechikishli himoya</p>
+      <label data-i18n="maxCurrent">Maksimal tok (A)</label>
+      <input type="number" id="cfgMaxC" min="0.1" max="50" step="0.1" value="5">
+      <label data-i18n="tripDelay">Uzish kechikishi (s)</label>
+      <input type="number" id="cfgTripD" min="1" max="120" step="1" value="3">
+      <label data-i18n="recDelay">Qayta ulash (s)</label>
+      <input type="number" id="cfgRecD" min="1" max="600" step="1" value="10">
+      <div class="err" id="manualProtectErr"></div>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-secondary" id="manualProtectClose" data-i18n="cancel">Bekor</button>
+        <button type="button" class="btn btn-primary" id="manualProtectSave" data-i18n="save">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay sub" id="credMenuOverlay">
+    <div class="modal">
+      <h2 data-i18n="editCreds">Edit Login / Parol</h2>
+      <p class="section-note" data-i18n="pickEditType">Tahrirlash turini tanlang</p>
+      <div class="cred-menu-btns">
+        <button type="button" class="btn btn-primary" id="credPickWifi">WiFi</button>
+        <button type="button" class="btn btn-secondary" id="credPickAdmin" data-i18n="admin">Admin</button>
+      </div>
+      <div class="modal-btns"><button class="btn btn-secondary" id="credMenuBack" data-i18n="back">Orqaga</button></div>
+    </div>
+  </div>
+
+  <div class="overlay sub" id="credEditOverlay">
+    <div class="modal">
+      <h2 id="credEditTitle" data-i18n="edit">Tahrirlash</h2>
+      <label id="credLoginLabel" data-i18n="login">Login</label><input type="text" id="credLogin" autocomplete="username">
+      <label data-i18n="password">Parol</label><input type="password" id="credPass1" autocomplete="new-password">
+      <label data-i18n="passConfirm">Parol (tasdiqlash)</label><input type="password" id="credPass2" autocomplete="new-password">
+      <div class="err" id="credEditErr"></div>
+      <div class="modal-btns">
+        <button class="btn btn-secondary" id="credEditBack" data-i18n="back">Orqaga</button>
+        <button class="btn btn-primary" id="credEditSave" data-i18n="save">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const PREVIEW = true;
+
+/* ТНК-ЦШ 0281-2015, 2.1-jadval → Smart Tok Relesi parametrlari */
+const AVM_PRESETS = {
+  '3A': {
+    nominal: 3, maxC: 3.9, tripD: 25, recD: 30,
+    criticalAmps: 6, criticalDidt: 0, emaSteps: 6, rmsWindowMs: 40,
+    tripAt2In: 25, powerW: 1.2
+  },
+  '5A': {
+    nominal: 5, maxC: 6.25, tripD: 30, recD: 30,
+    criticalAmps: 10, criticalDidt: 0, emaSteps: 9, rmsWindowMs: 40,
+    tripAt2In: 30, powerW: 2.0
+  },
+  '7.5A': {
+    nominal: 7.5, maxC: 9.4, tripD: 32, recD: 30,
+    criticalAmps: 15, criticalDidt: 0, emaSteps: 9, rmsWindowMs: 40,
+    tripAt2In: 32, powerW: 1.5, note: 'interpol'
+  },
+  '10A': {
+    nominal: 10, maxC: 12.5, tripD: 35, recD: 30,
+    criticalAmps: 20, criticalDidt: 0, emaSteps: 9, rmsWindowMs: 40,
+    tripAt2In: 35, powerW: 3.0
+  },
+  '15A': {
+    nominal: 15, maxC: 18.75, tripD: 35, recD: 30,
+    criticalAmps: 30, criticalDidt: 0, emaSteps: 19, rmsWindowMs: 40,
+    tripAt2In: 35, powerW: 5.0
+  }
+};
+
+const I18N = {
+  uz: {
+    previewBanner: "Ko'rib chiqish rejimi — faqat dizayn. Qurilmaga ulanganda: http://192.168.4.1",
+    settingsTitle: 'Sozlamalar',
+    currentAmps: 'Hozirgi tok',
+    statusOn: 'ULANGAN',
+    statusOff: "O'CHIRILGAN",
+    statusTrip: 'HIMOYA!',
+    exportTitle: 'CSV eksport',
+    exportDesc: '1 oylik tarix (har 1 daqiqa)',
+    graphTitle: 'Tok grafigi',
+    graphDesc: 'Zoom: barmoq / scroll',
+    graphScreenTitle: 'Tok grafigi',
+    about: 'About',
+    aboutManufacturer: 'Ishlab chiqaruvchi',
+    aboutHistory: 'Tarix yozuvlari',
+    lblModel: 'Model',
+    lblVersion: 'Versiya',
+    lblContact: 'Aloqa',
+    lblWeb: 'Web',
+    adminLogin: 'Admin kirish',
+    login: 'Login',
+    password: 'Parol',
+    passConfirm: 'Parol (tasdiqlash)',
+    loginErr: "Login yoki parol noto'g'ri",
+    cancel: 'Bekor',
+    enter: 'Kirish',
+    close: 'Yopish',
+    save: 'Saqlash',
+    back: 'Orqaga',
+    admin: 'Admin',
+    adminSettings: 'Admin sozlamalari',
+    deviceName: 'Qurilma nomi',
+    editCreds: 'Edit Login / Parol',
+    calTitle: 'Tok sensor kalibratsiyasi',
+    calibrate: 'Kalibratsiya qilish',
+    edit: 'Tahrirlash',
+    pickEditType: 'Tahrirlash turini tanlang',
+    wifiSettings: 'WiFi sozlamalari',
+    wifiSsid: 'WiFi nomi (SSID)',
+    adminLoginEdit: 'Admin login / parol',
+    errLoginEmpty: "Login maydoni bo'sh bo'lmasin",
+    errPassMismatch: 'Parollar mos kelmayapti',
+    errPassRequired: 'Parol kiriting',
+    errWifiPass: "WiFi paroli kamida 8 belgi (yoki bo'sh — ochiq tarmoq)",
+    errGeneric: 'Xato',
+    networkErr: 'Tarmoq xato',
+    saved: 'Saqlandi.',
+    savedDemo: 'Saqlandi (demo).',
+    savedWifi: 'WiFi saqlandi. Qayta ulaning.',
+    savedWifiDemo: 'WiFi saqlandi (demo)',
+    savedAdmin: 'Admin login/parol saqlandi',
+    savedAdminDemo: 'Admin saqlandi (demo)',
+    calConfirm: "Yuk o'chirilganligiga ishonchingiz komilmi?\nKalibratsiya 5 soniya davom etadi.",
+    calOk: 'Kalibratsiya muvaffaqiyatli',
+    calOkWarn: ' — sensor signali shubhali',
+    calOkDemo: 'Kalibratsiya muvaffaqiyatli (demo)',
+    exportPreview: 'CSV eksport faqat qurilmada ishlaydi (192.168.4.1)',
+    themeDark: "Qorong'u mavzu",
+    themeLight: 'Yorug mavzu',
+    langUz: "O'zbek tili",
+    langRu: 'Rus tili',
+    filterSection: "EMA filtr va o'lchov",
+    emaEnabled: 'EMA filtr yoqilgan',
+    emaSteps: 'EMA qadamlar soni N',
+    rmsWindow: 'RMS oyna (ms)',
+    emaHint: 'N katta = silliqroq. 8.2-jadval: tezkor N≈6, aniq N≈19, kompromis N=9.',
+    emaLineAlpha: 'α = {a}  ←  2 / (N + 1),  N = {n}',
+    emaLineNeff: 'N_eff = {neff}  ←  (2/α) − 1',
+    emaLineDt: 'Δt = {dt} µs  ({src})',
+    emaLineTau: 'τ_EMA = Δt / α = {tau} µs',
+    emaLineDIdt: 'di/dt[k] = (I_f[k] − I_f[k−1]) / Δt',
+    emaLineDIdtVal: 'Δt = {dtS} s  →  1 A farq ≈ {rate} A/s',
+    emaDtFromDevice: "o'lchovdan",
+    emaDtEstimate: 'taxmin (ADC ~35 µs)',
+    protectSection: 'Tok himoyasi',
+    avmPresetSection: 'AVM-2 standart profillar (2.1-jadval)',
+    btnAvmPresets: 'Standart variantlar',
+    btnManualSave: "Qo'lda sozlash",
+    avmModeHint: "Standart — ro'yxatdan tanlang (avto-saqlash). Boshqa parametrlar — «Qo'lda sozlash» oynasida.",
+    manualProtectTitle: "Qo'lda sozlash",
+    manualProtectDesc: "Kritik tok, maksimal tok va kechikishlar. di/dt asosiy oynada qoldiriladi.",
+    criticalDidtHint: "0 = o'chiq. di/dt oshsa rele darhol uziladi.",
+    avmPresetTitle: 'AVM-2 standart variantlari',
+    avmPresetDesc: '2.1-jadval: nominal tok, uzish vaqti (2·Iн), qayta ulash (15…60 s).',
+    avmPresetApplied: 'Profil qo\'llanildi va saqlandi: ',
+    avmManualSaved: 'Qo\'lda kiritilgan parametrlar saqlandi.',
+    avmPresetRow: 'Uzish {trip}s @ 2·Iн | Qayta ulash {rec}s | Iр={max}A',
+    instantProtectSection: 'Tezkor himoya (kutishsiz)',
+    criticalAmps: 'Kritik tok Iкр (A)',
+    criticalDidt: 'Kritik di/dt (A/s)',
+    instantProtectHint: "0 = o'chiq. Kritik tok oshsa rele darhol uziladi (kechikishsiz).",
+    delayedProtectSection: 'Kechikishli himoya',
+    maxCurrent: 'Maksimal tok (A)',
+    tripDelay: 'Uzish kechikishi (s)',
+    recDelay: 'Qayta ulash (s)'
+  },
+  ru: {
+    previewBanner: 'Режим просмотра — только дизайн. При подключении к устройству: http://192.168.4.1',
+    settingsTitle: 'Настройки',
+    currentAmps: 'Текущий ток',
+    statusOn: 'ВКЛЮЧЕН',
+    statusOff: 'ВЫКЛЮЧЕН',
+    statusTrip: 'ЗАЩИТА!',
+    exportTitle: 'Экспорт CSV',
+    exportDesc: 'История 1 месяц (каждую 1 мин)',
+    graphTitle: 'График тока',
+    graphDesc: 'Масштаб: пальцы / scroll',
+    graphScreenTitle: 'График тока',
+    about: 'О проекте',
+    aboutManufacturer: 'Производитель',
+    aboutHistory: 'Записей истории',
+    lblModel: 'Модель',
+    lblVersion: 'Версия',
+    lblContact: 'Контакт',
+    lblWeb: 'Сайт',
+    adminLogin: 'Вход администратора',
+    login: 'Логин',
+    password: 'Пароль',
+    passConfirm: 'Пароль (повтор)',
+    loginErr: 'Неверный логин или пароль',
+    cancel: 'Отмена',
+    enter: 'Войти',
+    close: 'Закрыть',
+    save: 'Сохранить',
+    back: 'Назад',
+    admin: 'Админ',
+    adminSettings: 'Настройки администратора',
+    deviceName: 'Имя устройства',
+    editCreds: 'Изменить логин / пароль',
+    calTitle: 'Калибровка датчика тока',
+    calibrate: 'Калибровать',
+    edit: 'Редактирование',
+    pickEditType: 'Выберите тип изменения',
+    wifiSettings: 'Настройки WiFi',
+    wifiSsid: 'Имя сети (SSID)',
+    adminLoginEdit: 'Логин / пароль админа',
+    errLoginEmpty: 'Поле логина не может быть пустым',
+    errPassMismatch: 'Пароли не совпадают',
+    errPassRequired: 'Введите пароль',
+    errWifiPass: 'Пароль WiFi минимум 8 символов (или пусто — открытая сеть)',
+    errGeneric: 'Ошибка',
+    networkErr: 'Ошибка сети',
+    saved: 'Сохранено.',
+    savedDemo: 'Сохранено (демо).',
+    savedWifi: 'WiFi сохранён. Переподключитесь.',
+    savedWifiDemo: 'WiFi сохранён (демо)',
+    savedAdmin: 'Логин/пароль админа сохранены',
+    savedAdminDemo: 'Админ сохранён (демо)',
+    calConfirm: 'Убедитесь, что нагрузка отключена.\nКалибровка 5 секунд.',
+    calOk: 'Калибровка успешна',
+    calOkWarn: ' — сомнительный сигнал датчика',
+    calOkDemo: 'Калибровка успешна (демо)',
+    exportPreview: 'Экспорт CSV только на устройстве (192.168.4.1)',
+    themeDark: 'Тёмная тема',
+    themeLight: 'Светлая тема',
+    langUz: 'Узбекский язык',
+    langRu: 'Русский язык',
+    filterSection: 'EMA-фильтр и измерение',
+    emaEnabled: 'EMA-фильтр включён',
+    emaSteps: 'Число шагов EMA N',
+    rmsWindow: 'Окно RMS (мс)',
+    emaHint: 'Больше N = плавнее. Табл. 8.2: быстрый N≈6, точный N≈19, компромисс N=9.',
+    emaLineAlpha: 'α = {a}  ←  2 / (N + 1),  N = {n}',
+    emaLineNeff: 'N_eff = {neff}  ←  (2/α) − 1',
+    emaLineDt: 'Δt = {dt} µs  ({src})',
+    emaLineTau: 'τ_EMA = Δt / α = {tau} µs',
+    emaLineDIdt: 'di/dt[k] = (I_f[k] − I_f[k−1]) / Δt',
+    emaLineDIdtVal: 'Δt = {dtS} s  →  1 A ≈ {rate} A/s',
+    emaDtFromDevice: 'измерение',
+    emaDtEstimate: 'оценка (АЦП ~35 µs)',
+    protectSection: 'Защита по току',
+    avmPresetSection: 'Стандартные профили AVM-2 (табл. 2.1)',
+    btnAvmPresets: 'Стандартные варианты',
+    btnManualSave: 'Ручная настройка',
+    avmModeHint: 'Стандарт — выбор из таблицы (авто-сохранение). Остальное — в окне «Ручная настройка».',
+    manualProtectTitle: 'Ручная настройка',
+    manualProtectDesc: 'Критический ток, макс. ток и задержки. di/dt — в основном окне.',
+    criticalDidtHint: '0 = выкл. При превышении di/dt — мгновенное отключение.',
+    avmPresetTitle: 'Стандартные варианты AVM-2',
+    avmPresetDesc: 'Табл. 2.1: номинальный ток, время отключения (2·Iн), восстановление (15…60 с).',
+    avmPresetApplied: 'Профиль применён и сохранён: ',
+    avmManualSaved: 'Параметры ручного ввода сохранены.',
+    avmPresetRow: 'Откл. {trip}с @ 2·Iн | Восст. {rec}с | Iр={max}А',
+    instantProtectSection: 'Быстрая защита (без задержки)',
+    criticalAmps: 'Критический ток Iкр (А)',
+    criticalDidt: 'Критический di/dt (А/с)',
+    instantProtectHint: '0 = выкл. При превышении критического тока — мгновенное отключение.',
+    delayedProtectSection: 'Защита с задержкой',
+    maxCurrent: 'Макс. ток (А)',
+    tripDelay: 'Задержка отключения (с)',
+    recDelay: 'Повторное включение (с)'
+  }
+};
+
+const MOCK_INFO = {
+  name: 'Smart Tok Relesi',
+  amps: 1.25,
+  relay: true,
+  isTrip: false,
+  timer: 0,
+  manufacturer: 'Smart Elektr',
+  model: 'SCR-ESP32S3',
+  version: '1.1.0',
+  contact: 'info@smartelektr.uz',
+  web: 'www.smartelektr.uz',
+  historyCount: 128
+};
+
+const MOCK_CONFIG = {
+  ok: true,
+  deviceName: 'Smart Tok Relesi',
+  adminUser: 'Admin123!',
+  wifiSsid: 'Smart_Rele',
+  maxC: 5,
+  tripD: 3,
+  recD: 10,
+  criticalAmps: 0,
+  criticalDidt: 0,
+  emaSteps: 9,
+  emaAlpha: 0.2,
+  emaEnabled: true,
+  rmsWindowMs: 40,
+  sampleDtUs: 38,
+  sampleCount: 102,
+  tauEmaUs: 190,
+  nEff: 9,
+  calibrated: true,
+  zeroVolts: 2.4,
+  ampOffset: 0.18
+};
+
+let lang = localStorage.getItem('lang') || 'uz';
+let theme = localStorage.getItem('theme') || 'dark';
+let adminToken = '';
+let credEditMode = '';
+let cachedAdminUser = '';
+let cachedWifiSsid = '';
+let lastInfo = null;
+let lastEmaDevice = null;
+const ADC_SAMPLE_US_TYPICAL = 35;
+const RMS_MAX_SAMPLES = 128;
+const $ = id => document.getElementById(id);
+
+function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.uz[key] || key; }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key) el.title = t(key);
+  });
+  $('btnLang').textContent = lang === 'uz' ? 'RU' : 'UZ';
+  $('btnLang').title = lang === 'uz' ? t('langRu') : t('langUz');
+  $('btnTheme').title = theme === 'dark' ? t('themeLight') : t('themeDark');
+  if ($('emaModelBox')) updateEmaModelDisplay();
+  if ($('avmPresetList')) buildAvmPresetList();
+  if (lastInfo) applyInfo(lastInfo);
+  if ($('graphScreen').classList.contains('active')) drawGraph();
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', theme);
+  $('btnTheme').title = theme === 'dark' ? t('themeLight') : t('themeDark');
+  if ($('graphScreen').classList.contains('active')) drawGraph();
+}
+
+function openOverlay(id) { $(id).classList.add('open'); }
+function closeOverlay(id) { $(id).classList.remove('open'); }
+
+function graphColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--graph-bg').trim() || '#1a2332',
+    grid: s.getPropertyValue('--graph-grid').trim() || '#334155',
+    line: s.getPropertyValue('--graph-line').trim() || '#3b82f6',
+    text: s.getPropertyValue('--graph-text').trim() || '#94a3b8'
+  };
+}
+
+function applyInfo(d) {
+  lastInfo = d;
+  $('deviceName').textContent = d.name || 'Smart Tok Relesi';
+  $('ampsVal').textContent = (d.amps || 0).toFixed(2);
+  const p = $('statusPill');
+  if (d.isTrip) {
+    p.textContent = t('statusTrip') + ' (' + d.timer + 's)';
+    p.className = 'status-pill status-trip';
+  } else if (d.relay) {
+    p.textContent = t('statusOn');
+    p.className = 'status-pill status-on';
+  } else {
+    p.textContent = t('statusOff');
+    p.className = 'status-pill status-off';
+  }
+  $('aboutContent').innerHTML =
+    '<strong>' + (d.manufacturer || '') + '</strong>' +
+    t('lblModel') + ': ' + (d.model || '') + '<br>' +
+    t('lblVersion') + ': ' + (d.version || '') + '<br>' +
+    t('lblContact') + ': ' + (d.contact || '') + '<br>' +
+    t('lblWeb') + ': ' + (d.web || '') + '<br>' +
+    '<strong>' + t('aboutHistory') + ':</strong> ' + (d.historyCount || 0);
+}
+
+async function syncDeviceTime() {
+  if (PREVIEW) return;
+  try {
+    const unix = Math.floor(Date.now() / 1000);
+    await fetch('/api/time/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unix })
+    });
+  } catch (e) { console.log(e); }
+}
+
+async function loadInfo() {
+  try {
+    const d = PREVIEW
+      ? { ...MOCK_INFO, amps: 0.8 + Math.sin(Date.now() / 4000) * 0.5 }
+      : await fetch('/api/info?t=' + Date.now()).then(r => r.json());
+    applyInfo(d);
+  } catch (e) { console.log(e); }
+}
+
+$('btnLang').onclick = () => {
+  lang = lang === 'uz' ? 'ru' : 'uz';
+  localStorage.setItem('lang', lang);
+  applyLang();
+};
+
+$('btnTheme').onclick = () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', theme);
+  applyTheme();
+};
+
+$('btnSettings').onclick = () => {
+  if (adminToken) openAdminPanel();
+  else openOverlay('loginOverlay');
+};
+
+$('loginCancel').onclick = () => closeOverlay('loginOverlay');
+
+$('loginSubmit').onclick = async () => {
+  $('loginErr').style.display = 'none';
+  if (PREVIEW) {
+    adminToken = 'preview-token';
+    closeOverlay('loginOverlay');
+    openAdminPanel();
+    return;
+  }
+  const user = $('loginUser').value.trim();
+  const pass = $('loginPass').value;
+  const r = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user, pass })
+  });
+  const d = await r.json();
+  if (d.ok) {
+    adminToken = d.token;
+    closeOverlay('loginOverlay');
+    openAdminPanel();
+  } else {
+    $('loginErr').style.display = 'block';
+  }
+};
+
+async function openAdminPanel() {
+  const d = PREVIEW
+    ? MOCK_CONFIG
+    : await fetch('/api/admin/config', { headers: { 'X-Admin-Token': adminToken } }).then(r => r.json());
+  if (!d.ok) {
+    adminToken = '';
+    openOverlay('loginOverlay');
+    return;
+  }
+  $('cfgDevName').value = d.deviceName || '';
+  cachedAdminUser = d.adminUser || '';
+  cachedWifiSsid = d.wifiSsid || '';
+  $('cfgEmaEnabled').checked = d.emaEnabled !== false;
+  $('cfgEmaSteps').value = d.emaSteps != null ? d.emaSteps : 9;
+  $('cfgRmsWindow').value = d.rmsWindowMs != null ? d.rmsWindowMs : 40;
+  lastEmaDevice = (d.sampleDtUs > 0) ? d : null;
+  updateEmaModelDisplay();
+  $('cfgCriticalAmps').value = d.criticalAmps != null ? d.criticalAmps : 0;
+  $('cfgCriticalDidt').value = d.criticalDidt != null ? d.criticalDidt : 0;
+  $('cfgMaxC').value = d.maxC != null ? d.maxC : 5;
+  $('cfgTripD').value = d.tripD != null ? d.tripD : 3;
+  $('cfgRecD').value = d.recD != null ? d.recD : 10;
+  buildAvmPresetList();
+  openOverlay('adminOverlay');
+}
+
+$('btnAvmPresets').onclick = () => {
+  buildAvmPresetList();
+  openOverlay('avmPresetOverlay');
+};
+$('avmPresetClose').onclick = () => closeOverlay('avmPresetOverlay');
+
+$('btnManualSave').onclick = () => {
+  closeOverlay('avmPresetOverlay');
+  $('manualProtectErr').style.display = 'none';
+  openOverlay('manualProtectOverlay');
+};
+$('manualProtectClose').onclick = () => closeOverlay('manualProtectOverlay');
+$('manualProtectSave').onclick = async () => {
+  $('manualProtectErr').style.display = 'none';
+  const d = await saveAdminConfig(false);
+  if (d.ok) {
+    closeOverlay('manualProtectOverlay');
+    alert(t('avmManualSaved'));
+  } else {
+    $('manualProtectErr').textContent = d.msg || t('errGeneric');
+    $('manualProtectErr').style.display = 'block';
+  }
+};
+
+function emaAlphaFromSteps(n) {
+  const steps = Math.max(1, Math.min(50, parseInt(n, 10) || 9));
+  return 2 / (steps + 1);
+}
+
+function estimateDtUs(rmsWindowMs) {
+  const windowUs = rmsWindowMs * 1000;
+  const nEst = Math.min(RMS_MAX_SAMPLES, Math.max(2, Math.floor(windowUs / ADC_SAMPLE_US_TYPICAL)));
+  return windowUs / nEst;
+}
+
+function computeEmaTiming(device) {
+  const N = Math.max(1, Math.min(50, parseInt($('cfgEmaSteps').value, 10) || 9));
+  const alpha = 2 / (N + 1);
+  const nEff = (2 / alpha) - 1;
+  const rmsMs = Math.max(10, Math.min(200, parseInt($('cfgRmsWindow').value, 10) || 40));
+  let dtUs = 0;
+  let fromDevice = false;
+  if (device && device.sampleDtUs > 0) {
+    dtUs = device.sampleDtUs;
+    fromDevice = true;
+  } else {
+    dtUs = estimateDtUs(rmsMs);
+  }
+  const tauUs = alpha > 0 ? dtUs / alpha : 0;
+  const dtS = dtUs * 1e-6;
+  const ratePerAmp = dtS > 0 ? (1 / dtS) : 0;
+  return { N, alpha, nEff, dtUs, tauUs, dtS, ratePerAmp, fromDevice, sampleCount: device ? device.sampleCount : 0 };
+}
+
+function updateEmaModelDisplay() {
+  const box = $('emaModelBox');
+  if (!box) return;
+  const m = computeEmaTiming(lastEmaDevice);
+  const src = m.fromDevice ? t('emaDtFromDevice') : t('emaDtEstimate');
+  const lines = [
+    t('emaLineAlpha').replace('{a}', m.alpha.toFixed(3)).replace('{n}', String(m.N)),
+    t('emaLineNeff').replace('{neff}', m.nEff.toFixed(1)),
+    t('emaLineDt').replace('{dt}', m.dtUs.toFixed(1)).replace('{src}', src)
+      + (m.sampleCount > 0 ? ' · n=' + m.sampleCount : ''),
+    t('emaLineTau').replace('{tau}', m.tauUs.toFixed(1)),
+    t('emaLineDIdt'),
+    t('emaLineDIdtVal').replace('{dtS}', m.dtS.toExponential(2)).replace('{rate}', rateFmt(m.ratePerAmp))
+  ];
+  box.innerHTML = lines.map(l => '<div>' + l + '</div>').join('');
+}
+
+function rateFmt(v) {
+  if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+  return v.toFixed(0);
+}
+
+$('cfgEmaSteps').addEventListener('input', () => { lastEmaDevice = null; updateEmaModelDisplay(); });
+$('cfgRmsWindow').addEventListener('input', () => { lastEmaDevice = null; updateEmaModelDisplay(); });
+
+function applyPresetToForm(key) {
+  const p = AVM_PRESETS[key];
+  if (!p) return;
+  $('cfgMaxC').value = p.maxC;
+  $('cfgTripD').value = p.tripD;
+  $('cfgRecD').value = p.recD;
+  $('cfgCriticalAmps').value = p.criticalAmps;
+  $('cfgCriticalDidt').value = p.criticalDidt;
+  $('cfgEmaSteps').value = p.emaSteps;
+  $('cfgRmsWindow').value = p.rmsWindowMs;
+  lastEmaDevice = null;
+  updateEmaModelDisplay();
+}
+
+function buildAvmPresetList() {
+  const list = $('avmPresetList');
+  if (!list) return;
+  list.innerHTML = '';
+  Object.keys(AVM_PRESETS).forEach(key => {
+    const p = AVM_PRESETS[key];
+    const row = t('avmPresetRow')
+      .replace('{trip}', String(p.tripAt2In))
+      .replace('{rec}', String(p.recD))
+      .replace('{max}', String(p.maxC));
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-item';
+    btn.innerHTML = '<strong>Iн = ' + p.nominal + ' A</strong><span>' + row +
+      (p.note ? ' · ' + p.note : '') + '</span>';
+    btn.onclick = () => selectAvmPreset(key);
+    list.appendChild(btn);
+  });
+}
+
+async function saveAdminConfig(closeAll) {
+  const body = readAdminForm();
+  $('adminErr').style.display = 'none';
+  if (PREVIEW) {
+    Object.assign(MOCK_CONFIG, body);
+    if (closeAll) {
+      closeOverlay('avmPresetOverlay');
+      closeOverlay('manualProtectOverlay');
+      closeOverlay('adminOverlay');
+    }
+    loadInfo();
+    return { ok: true };
+  }
+  const r = await fetch('/api/admin/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.ok) {
+    if (closeAll) {
+      closeOverlay('avmPresetOverlay');
+      closeOverlay('manualProtectOverlay');
+      closeOverlay('adminOverlay');
+    }
+    loadInfo();
+  } else if ($('manualProtectOverlay').classList.contains('open')) {
+    $('manualProtectErr').textContent = d.msg || t('errGeneric');
+    $('manualProtectErr').style.display = 'block';
+  } else {
+    $('adminErr').textContent = d.msg || t('errGeneric');
+    $('adminErr').style.display = 'block';
+  }
+  return d;
+}
+
+async function selectAvmPreset(key) {
+  applyPresetToForm(key);
+  const d = await saveAdminConfig(false);
+  closeOverlay('avmPresetOverlay');
+  if (d.ok) alert(t('avmPresetApplied') + key);
+}
+
+function readAdminForm() {
+  const steps = Math.max(1, Math.min(50, parseInt($('cfgEmaSteps').value, 10) || 9));
+  return {
+    deviceName: $('cfgDevName').value.trim(),
+    emaEnabled: $('cfgEmaEnabled').checked,
+    emaSteps: steps,
+    rmsWindowMs: parseInt($('cfgRmsWindow').value, 10) || 40,
+    criticalAmps: Math.max(0, parseFloat($('cfgCriticalAmps').value) || 0),
+    criticalDidt: Math.max(0, parseFloat($('cfgCriticalDidt').value) || 0),
+    maxC: parseFloat($('cfgMaxC').value) || 5,
+    tripD: parseInt($('cfgTripD').value, 10) || 3,
+    recD: parseInt($('cfgRecD').value, 10) || 10
+  };
+}
+
+$('btnEditCreds').onclick = () => openOverlay('credMenuOverlay');
+$('credMenuBack').onclick = () => closeOverlay('credMenuOverlay');
+
+$('credPickWifi').onclick = () => {
+  credEditMode = 'wifi';
+  $('credEditTitle').textContent = t('wifiSettings');
+  $('credLoginLabel').textContent = t('wifiSsid');
+  $('credLogin').value = cachedWifiSsid;
+  $('credPass1').value = '';
+  $('credPass2').value = '';
+  $('credEditErr').style.display = 'none';
+  closeOverlay('credMenuOverlay');
+  openOverlay('credEditOverlay');
+};
+
+$('credPickAdmin').onclick = () => {
+  credEditMode = 'admin';
+  $('credEditTitle').textContent = t('adminLoginEdit');
+  $('credLoginLabel').textContent = t('login');
+  $('credLogin').value = cachedAdminUser;
+  $('credPass1').value = '';
+  $('credPass2').value = '';
+  $('credEditErr').style.display = 'none';
+  closeOverlay('credMenuOverlay');
+  openOverlay('credEditOverlay');
+};
+
+$('credEditBack').onclick = () => {
+  closeOverlay('credEditOverlay');
+  openOverlay('credMenuOverlay');
+};
+
+$('credEditSave').onclick = async () => {
+  const login = $('credLogin').value.trim();
+  const p1 = $('credPass1').value;
+  const p2 = $('credPass2').value;
+  const err = $('credEditErr');
+  err.style.display = 'none';
+  if (!login) {
+    err.textContent = t('errLoginEmpty');
+    err.style.display = 'block';
+    return;
+  }
+  if (p1 !== p2) {
+    err.textContent = t('errPassMismatch');
+    err.style.display = 'block';
+    return;
+  }
+  if (credEditMode === 'admin' && !p1) {
+    err.textContent = t('errPassRequired');
+    err.style.display = 'block';
+    return;
+  }
+  if (credEditMode === 'wifi' && p1 && p1.length < 8) {
+    err.textContent = t('errWifiPass');
+    err.style.display = 'block';
+    return;
+  }
+  if (PREVIEW) {
+    if (credEditMode === 'wifi') cachedWifiSsid = login;
+    else cachedAdminUser = login;
+    closeOverlay('credEditOverlay');
+    alert(credEditMode === 'wifi' ? t('savedWifiDemo') : t('savedAdminDemo'));
+    return;
+  }
+  const body = credEditMode === 'wifi'
+    ? { wifiSsid: login, wifiPass: p1 }
+    : { adminUser: login, adminPass: p1 };
+  const r = await fetch('/api/admin/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.ok) {
+    if (credEditMode === 'wifi') cachedWifiSsid = login;
+    else cachedAdminUser = login;
+    closeOverlay('credEditOverlay');
+    alert(credEditMode === 'wifi' ? t('savedWifi') : t('savedAdmin'));
+  } else {
+    err.textContent = d.msg || t('errGeneric');
+    err.style.display = 'block';
+  }
+};
+
+$('adminCancel').onclick = () => closeOverlay('adminOverlay');
+
+$('adminCalibrate').onclick = async () => {
+  if (!confirm(t('calConfirm'))) return;
+  $('adminCalibrate').disabled = true;
+  $('adminErr').style.display = 'none';
+  if (PREVIEW) {
+    alert(t('calOkDemo'));
+    $('adminCalibrate').disabled = false;
+    return;
+  }
+  try {
+    const r = await fetch('/api/admin/calibrate', {
+      method: 'POST',
+      headers: { 'X-Admin-Token': adminToken }
+    });
+    const d = await r.json();
+    if (d.ok) {
+      alert(t('calOk') + (d.sensorOk ? '' : t('calOkWarn')));
+      loadInfo();
+    } else {
+      $('adminErr').textContent = d.msg || t('errGeneric');
+      $('adminErr').style.display = 'block';
+    }
+  } catch (e) {
+    $('adminErr').textContent = t('networkErr');
+    $('adminErr').style.display = 'block';
+  }
+  $('adminCalibrate').disabled = false;
+};
+
+$('adminSave').onclick = async () => {
+  const d = await saveAdminConfig(true);
+  if (d.ok) alert(PREVIEW ? t('savedDemo') : t('saved'));
+};
+
+$('btnExport').onclick = async () => {
+  if (PREVIEW) {
+    alert(t('exportPreview'));
+    return;
+  }
+  const unix = Math.floor(Date.now() / 1000);
+  $('btnExport').disabled = true;
+  try {
+    await fetch('/api/time/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unix })
+    });
+  } catch (e) { console.log(e); }
+  window.location.href = '/export.csv?unix=' + unix;
+  setTimeout(() => { $('btnExport').disabled = false; }, 3000);
+};
+
+$('btnAbout').onclick = () => openOverlay('aboutOverlay');
+$('aboutClose').onclick = () => closeOverlay('aboutOverlay');
+
+let graphData = [], gScale = 1, gOffset = 0, gDragging = false, gLastX = 0, gPinchDist = 0;
+const canvas = $('graphCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const wrap = $('graphWrap');
+  canvas.width = wrap.clientWidth - 16;
+  canvas.height = Math.max(280, wrap.clientHeight - 16);
+  drawGraph();
+}
+
+function mockHistory() {
+  const points = [];
+  for (let i = 0; i < 200; i++) {
+    points.push({ t: i, a: Math.max(0, 0.3 + Math.sin(i / 12) * 1.2 + Math.random() * 0.15) });
+  }
+  return { points, count: points.length };
+}
+
+async function loadGraph() {
+  graphData = PREVIEW
+    ? mockHistory()
+    : await fetch('/api/history?points=1200&t=' + Date.now()).then(r => r.json());
+  gScale = 1;
+  gOffset = 0;
+  resizeCanvas();
+}
+
+function drawGraph() {
+  if (!graphData.points || !graphData.points.length) return;
+  const pts = graphData.points;
+  const gc = graphColors();
+  const W = canvas.width, H = canvas.height, p = 40;
+  ctx.fillStyle = gc.bg;
+  ctx.fillRect(0, 0, W, H);
+  let maxA = 0.1;
+  pts.forEach(pt => { if (pt.a > maxA) maxA = pt.a; });
+  maxA = Math.ceil(maxA * 1.2 * 10) / 10;
+  const vis = Math.max(10, Math.floor(pts.length / gScale));
+  const start = Math.min(Math.max(0, Math.floor(gOffset)), pts.length - vis);
+  const slice = pts.slice(start, start + vis);
+  ctx.strokeStyle = gc.grid;
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = p + (H - 2 * p) * (1 - i / 4);
+    ctx.beginPath();
+    ctx.moveTo(p, y);
+    ctx.lineTo(W - p, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = gc.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  slice.forEach((pt, i) => {
+    const x = p + (W - 2 * p) * i / (slice.length - 1 || 1);
+    const y = p + (H - 2 * p) * (1 - pt.a / maxA);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = gc.text;
+  ctx.font = '11px sans-serif';
+  ctx.fillText('0 A', 4, H - p);
+  ctx.fillText(maxA.toFixed(1) + ' A', 4, p + 4);
+}
+
+$('btnGraph').onclick = () => {
+  $('graphScreen').classList.add('active');
+  loadGraph();
+};
+$('btnGraphBack').onclick = () => $('graphScreen').classList.remove('active');
+
+function ptsLen() { return (graphData.points || []).length || 1; }
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  gScale *= e.deltaY > 0 ? 0.87 : 1.15;
+  gScale = Math.max(1, Math.min(gScale, ptsLen()));
+  drawGraph();
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => { gDragging = true; gLastX = e.clientX; });
+window.addEventListener('mouseup', () => { gDragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!gDragging) return;
+  const dx = e.clientX - gLastX;
+  gLastX = e.clientX;
+  gOffset -= dx * gScale * 0.05;
+  drawGraph();
+});
+
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    gPinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  } else if (e.touches.length === 1) {
+    gDragging = true;
+    gLastX = e.touches[0].clientX;
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (gPinchDist) {
+      gScale *= d / gPinchDist;
+      gScale = Math.max(1, Math.min(gScale, ptsLen()));
+      drawGraph();
+    }
+    gPinchDist = d;
+  } else if (gDragging && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - gLastX;
+    gLastX = e.touches[0].clientX;
+    gOffset -= dx * gScale * 0.05;
+    drawGraph();
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => { gDragging = false; gPinchDist = 0; });
+
+window.addEventListener('resize', () => {
+  if ($('graphScreen').classList.contains('active')) resizeCanvas();
+});
+
+applyTheme();
+applyLang();
+setInterval(loadInfo, 1000);
+syncDeviceTime();
+loadInfo();
+</script>
+</body>
+</html>
